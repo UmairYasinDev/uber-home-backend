@@ -59,7 +59,7 @@ src/
 │   ├── entities/                    # Base entities (BaseEntity, TenantScopedEntity)
 │   ├── filters/                     # Exception filters
 │   ├── guards/                      # Guards (JWT, Roles, Permissions, Tenant)
-│   ├── interceptors/                # Interceptors (Logging, Transform, Cache, Timeout)
+│   ├── interceptors/                # Interceptors (Logging, Transform, Timeout)
 │   ├── middleware/                  # Middleware (Tenant context, Logger, Correlation ID)
 │   ├── pipes/                       # Validation pipes
 │   ├── interfaces/                  # Shared interfaces
@@ -69,8 +69,7 @@ src/
 │   ├── app.config.ts               # Application settings
 │   ├── database.config.ts          # Database connection
 │   ├── auth.config.ts              # JWT configuration
-│   ├── cache.config.ts             # Redis cache
-│   ├── queue.config.ts             # Bull queue
+│   ├── queue.config.ts             # Queue configuration
 │   ├── storage.config.ts           # File storage
 │   └── email.config.ts             # Email providers
 │
@@ -190,7 +189,6 @@ src/
 │              INTERCEPTOR LAYER (Before)            │
 │  - Logging Interceptor (Log request)              │
 │  - Timeout Interceptor (Set timeout)              │
-│  - Cache Interceptor (Check cache)                │
 └────┬───────────────────────────────────────────────┘
      │ 4. Pre-processing Complete
      ↓
@@ -239,7 +237,6 @@ src/
 ┌────────────────────────────────────────────────────┐
 │              INTERCEPTOR LAYER (After)             │
 │  - Transform response format                      │
-│  - Cache response (if applicable)                 │
 │  - Log response                                   │
 └────┬───────────────────────────────────────────────┘
      │ 10. Response Ready
@@ -281,15 +278,9 @@ src/
 - **class-validator** - DTO validation
 - **class-transformer** - Type transformation
 
-### **Caching**
-- **@nestjs/cache-manager** - Cache abstraction
-- **cache-manager-redis-store** - Redis cache store
-- **Redis 7+** - In-memory data store
-
 ### **Background Jobs**
 - **@nestjs/bull** - Queue management
 - **bull** - Job queue
-- **Redis** - Queue backend
 
 ### **Logging**
 - **nestjs-pino** - Structured logging
