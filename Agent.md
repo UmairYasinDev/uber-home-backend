@@ -112,7 +112,7 @@ src/
 ├── docker-compose.yml               # Docker services
 ├── Dockerfile                       # Production Docker image
 ├── README.md                        # Project documentation
-└── ARCHITECTURE.md                  # This file
+└── Agent.md                         # This file
 ```
 
 ---
