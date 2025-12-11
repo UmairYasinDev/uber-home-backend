@@ -125,7 +125,7 @@ src/
 ├── docker-compose.yml               # Docker services
 ├── Dockerfile                       # Production Docker image
 ├── README.md                        # Project documentation
-└── ARCHITECTURE.md                  # This file
+└── Agent.md                         # This file
 ```
 
 ---
@@ -146,7 +146,7 @@ src/
 ### **Database Design**
 - All entities MUST extend BaseEntity (id, timestamps, soft deletes) or TenantScopedEntity (adds tenantId, createdBy, updatedBy)
 - NEVER use `synchronize: true` in production; ALWAYS use migrations for schema changes with reversible operations
-- Use soft deletes by default; index all foreign keys and tenant_id; follow camel_case naming of tables
+- Use soft deletes by default; index all foreign keys and tenant_id; follow snake_case naming of tables
 
 ### **Module Design**
 - Follow structure: dto/, entities/, *.controller.ts, *.service.ts, *.repository.ts (optional), *.module.ts, __tests__/
