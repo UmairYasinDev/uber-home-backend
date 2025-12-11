@@ -1,13 +1,18 @@
-import { NestFactory } from '@nestjs/core';
+import { NestFactory, HttpAdapterHost } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { TimeoutInterceptor } from './common/interceptors/timeout.interceptor';
+import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
+  const httpAdapter = app.get(HttpAdapterHost);
 
   // Global API Prefix
   const apiPrefix = configService.get<string>('app.apiPrefix') || 'api/v1';
@@ -22,7 +27,12 @@ async function bootstrap() {
       configService.get<string>('FRONTEND_URL') || 'http://localhost:3001',
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-ID'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Tenant-ID',
+      'X-Correlation-ID',
+    ],
   });
 
   // Global Validation Pipe
@@ -35,6 +45,16 @@ async function bootstrap() {
         enableImplicitConversion: true,
       },
     }),
+  );
+
+  // Global Filters
+  app.useGlobalFilters(new AllExceptionsFilter(httpAdapter));
+
+  // Global Interceptors
+  app.useGlobalInterceptors(
+    new TimeoutInterceptor(),
+    new LoggingInterceptor(),
+    new TransformInterceptor(),
   );
 
   // Swagger Documentation

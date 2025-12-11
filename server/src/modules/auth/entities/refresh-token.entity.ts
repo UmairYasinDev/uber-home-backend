@@ -23,7 +23,7 @@ import { Tenant } from '../../tenants/entities/tenant.entity';
 @Index('idx_refresh_token_tenant', ['tenantId'])
 @Index('idx_refresh_token_expires', ['expiresAt'])
 export class RefreshToken extends BaseEntity {
-  @Column({ type: 'varchar', length: 255 })
+  @Column({ type: 'text' })
   token: string;
 
   @Index()

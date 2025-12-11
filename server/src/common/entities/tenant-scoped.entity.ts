@@ -13,7 +13,7 @@ import { BaseEntity } from './base.entity';
  * Note: ALWAYS include tenantId in WHERE clause for tenant-scoped queries
  */
 export abstract class TenantScopedEntity extends BaseEntity {
-  @Index('idx_tenant_id')
+  @Index()
   @Column({ type: 'uuid', name: 'tenant_id' })
   tenantId: string;
 

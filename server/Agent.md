@@ -44,6 +44,7 @@
 - Configure your global ValidationPipe with whitelist: true to automatically strip extraneous properties from requests that do not match your DTO structure, adding a layer of security.
 - Use Dependency Injection: Avoid manual instantiation (using new); instead, rely on the Injector to manage class instances and dependencies via the constructor, which facilitates easier testing and management.
 - Standardize Error Handling: Throw built-in HTTP Exceptions (like NotFoundException) for logic errors and use Exception Filters to globally handle and format responses.
+- Always check the incoming and returning type of a function.
 
 
 ---
@@ -127,6 +128,7 @@ src/
 - Use JWT with access tokens (15 min) and refresh tokens (7 days); store refresh tokens in database for revocation
 - Implement three-tier roles (Super Admin, Business Admin, Staff) with permission-based authorization instead of hardcoded role checks
 - Use permission decorators on routes; roles are bundles of permissions for flexible access control
+- Must use the Sliding Session concept to make user experience much smoother!
 
 ### **Database Design**
 - All entities MUST extend BaseEntity (id, timestamps, soft deletes) or TenantScopedEntity (adds tenantId, createdBy, updatedBy)

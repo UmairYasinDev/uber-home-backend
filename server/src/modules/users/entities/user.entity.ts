@@ -1,7 +1,16 @@
-import { Entity, Column, Index, ManyToOne, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  Index,
+  ManyToOne,
+  JoinColumn,
+  ManyToMany,
+  JoinTable,
+} from 'typeorm';
 import { TenantScopedEntity } from '../../../common/entities/tenant-scoped.entity';
 import { UserStatus } from '../../../common/constants/user-status.enum';
 import { Tenant } from '../../tenants/entities/tenant.entity';
+import { Role } from '../../rbac/entities/role.entity';
 
 /**
  * User Entity - User accounts with multi-tenant support
@@ -83,11 +92,11 @@ export class User extends TenantScopedEntity {
   @JoinColumn({ name: 'tenant_id' })
   tenant: Tenant;
 
-  // @ManyToMany(() => Role, role => role.users)
-  // @JoinTable({
-  //   name: 'user_roles',
-  //   joinColumn: { name: 'user_id', referencedColumnName: 'id' },
-  //   inverseJoinColumn: { name: 'role_id', referencedColumnName: 'id' },
-  // })
-  // roles: Role[];
+  @ManyToMany(() => Role, (role) => role.users)
+  @JoinTable({
+    name: 'user_roles',
+    joinColumn: { name: 'user_id', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'role_id', referencedColumnName: 'id' },
+  })
+  roles: Role[];
 }

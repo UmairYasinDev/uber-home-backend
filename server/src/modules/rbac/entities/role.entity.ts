@@ -1,6 +1,8 @@
-import { Entity, Column, Index } from 'typeorm';
+import { Entity, Column, Index, ManyToMany, JoinTable } from 'typeorm';
 import { TenantScopedEntity } from '../../../common/entities/tenant-scoped.entity';
 import { RoleLevel } from '../../../common/constants/role-level.enum';
+import { User } from '../../users/entities/user.entity';
+import { Permission } from './permission.entity';
 
 /**
  * Role Entity - Roles for RBAC system
@@ -36,14 +38,14 @@ export class Role extends TenantScopedEntity {
   level: RoleLevel;
 
   // Relations
-  // @ManyToMany(() => Permission, permission => permission.roles)
-  // @JoinTable({
-  //   name: 'role_permissions',
-  //   joinColumn: { name: 'role_id', referencedColumnName: 'id' },
-  //   inverseJoinColumn: { name: 'permission_id', referencedColumnName: 'id' },
-  // })
-  // permissions: Permission[];
+  @ManyToMany(() => Permission, permission => permission.roles)
+  @JoinTable({
+    name: 'role_permissions',
+    joinColumn: { name: 'role_id', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'permission_id', referencedColumnName: 'id' },
+  })
+  permissions: Permission[];
 
-  // @ManyToMany(() => User, user => user.roles)
-  // users: User[];
+  @ManyToMany(() => User, user => user.roles)
+  users: User[];
 }

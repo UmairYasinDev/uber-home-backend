@@ -1,5 +1,6 @@
-import { Entity, Column, Index } from 'typeorm';
+import { Entity, Column, Index, ManyToMany } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
+import { Role } from './role.entity';
 
 /**
  * Permission Entity - Granular permissions for RBAC
@@ -36,6 +37,6 @@ export class Permission extends BaseEntity {
   description: string | null;
 
   // Relations
-  // @ManyToMany(() => Role, role => role.permissions)
-  // roles: Role[];
+  @ManyToMany(() => Role, role => role.permissions)
+  roles: Role[];
 }
