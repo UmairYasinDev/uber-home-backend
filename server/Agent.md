@@ -45,8 +45,21 @@
 - Use Dependency Injection: Avoid manual instantiation (using new); instead, rely on the Injector to manage class instances and dependencies via the constructor, which facilitates easier testing and management.
 - Standardize Error Handling: Throw built-in HTTP Exceptions (like NotFoundException) for logic errors and use Exception Filters to globally handle and format responses.
 - Always check the incoming and returning type of a function.
-
-
+  **AI Code Comment Rules** 
+- Only add comments when absolutely necessary.
+- Allowed
+1. Explaining complex or non-obvious logic
+2. Business rules or domain constraints
+3. Edge cases, side effects etc
+4. Security or performance reasoning
+- Not Allowed
+1. Comments that repeat names or types
+2. Section headers like // Product, // Request, etc
+3. Obvious explanations of simple code
+4. Boilerplate descriptions of types, models, or fields
+- Principle
+1. Code should be self-explanatory.
+2. Comment only where future developers would be confused without it.
 ---
 
 ## 📁 Project Structure

@@ -87,7 +87,6 @@ export class User extends TenantScopedEntity {
   })
   passwordChangedAt: Date | null;
 
-  // Relations
   @ManyToOne(() => Tenant, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'tenant_id' })
   tenant: Tenant;

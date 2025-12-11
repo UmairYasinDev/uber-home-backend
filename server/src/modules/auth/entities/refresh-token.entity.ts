@@ -50,7 +50,6 @@ export class RefreshToken extends BaseEntity {
   @Column({ type: 'text', name: 'user_agent', nullable: true })
   userAgent: string | null;
 
-  // Relations
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: User;

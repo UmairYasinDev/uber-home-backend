@@ -62,9 +62,4 @@ export class Tenant extends BaseEntity {
 
   @Column({ type: 'jsonb', nullable: true, default: {} })
   settings: Record<string, any>;
-  //it can be like theme color or the date/time format or language!
-
-  // Relations will be added when User entity is created
-  // @OneToMany(() => User, user => user.tenant)
-  // users: User[];
 }

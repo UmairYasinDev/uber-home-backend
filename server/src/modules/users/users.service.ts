@@ -26,7 +26,7 @@ export class UsersService {
   async findByEmail(email: string): Promise<User | null> {
     return this.userRepository
       .createQueryBuilder('user')
-      .addSelect('user.password') // Explicitly select password
+      .addSelect('user.password')
       .leftJoinAndSelect('user.roles', 'roles')
       .where('user.email = :email', { email })
       .getOne();

@@ -26,27 +26,26 @@ export class AuthService {
       if (user.status !== UserStatus.ACTIVE) {
         return null;
       }
-      // Strip password
-      const { password: _, ...userWithoutPassword } = user;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { password, ...userWithoutPassword } = user;
       return userWithoutPassword as User;
     }
     return null;
   }
 
   async login(user: User): Promise<AuthResponseDto> {
-    const payload = { 
-      sub: user.id, 
-      email: user.email, 
-      roles: user.roles?.map(r => r.name),
-      tenantId: user.tenantId 
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      roles: user.roles?.map((r) => r.name),
+      tenantId: user.tenantId,
     };
-    
+
     const accessToken = this.jwtService.sign(payload);
     const refreshToken = this.jwtService.sign(payload, {
       secret: this.configService.get<string>('auth.jwtRefreshSecret'),
-      expiresIn:
-        (this.configService.get<string>('auth.jwtRefreshExpiration') ||
-          '7d') as `${number}d`,
+      expiresIn: (this.configService.get<string>('auth.jwtRefreshExpiration') ||
+        '7d') as `${number}d`,
     });
 
     await this.saveRefreshToken(user.id, user.tenantId, refreshToken);
@@ -59,10 +58,16 @@ export class AuthService {
   }
 
   async logout(userId: string): Promise<void> {
-    await this.refreshTokenRepository.update({ userId, isRevoked: false }, { isRevoked: true, revokedAt: new Date() });
+    await this.refreshTokenRepository.update(
+      { userId, isRevoked: false },
+      { isRevoked: true, revokedAt: new Date() },
+    );
   }
 
-  async refreshTokens(user: User, refreshToken: string): Promise<AuthResponseDto> {
+  async refreshTokens(
+    user: User,
+    refreshToken: string,
+  ): Promise<AuthResponseDto> {
     const tokenRecord = await this.refreshTokenRepository.findOne({
       where: { token: refreshToken, userId: user.id, isRevoked: false },
     });
@@ -71,7 +76,6 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    // Check if token is expired
     if (tokenRecord.expiresAt < new Date()) {
       throw new UnauthorizedException('Refresh token expired');
     }
@@ -82,27 +86,29 @@ export class AuthService {
     tokenRecord.expiresAt = newExpiresAt;
     await this.refreshTokenRepository.save(tokenRecord);
 
-    const payload = { 
-      sub: user.id, 
-      email: user.email, 
-      roles: user.roles?.map(r => r.name),
-      tenantId: user.tenantId 
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      roles: user.roles?.map((r) => r.name),
+      tenantId: user.tenantId,
     };
-    
     const accessToken = this.jwtService.sign(payload);
 
     // Return the SAME refresh token (no rotation, just extended)
     return {
       accessToken,
-      refreshToken, // Same token, extended expiration
+      refreshToken,
       user,
     };
   }
 
-  private async saveRefreshToken(userId: string, tenantId: string, token: string): Promise<void> {
+  private async saveRefreshToken(
+    userId: string,
+    tenantId: string,
+    token: string,
+  ): Promise<void> {
     const expiresAt = new Date();
-    // Default 7 days
-    expiresAt.setDate(expiresAt.getDate() + 7); 
+    expiresAt.setDate(expiresAt.getDate() + 7);
 
     const refreshToken = this.refreshTokenRepository.create({
       userId,
@@ -111,7 +117,6 @@ export class AuthService {
       expiresAt,
       isRevoked: false,
     });
-    
     await this.refreshTokenRepository.save(refreshToken);
   }
 }

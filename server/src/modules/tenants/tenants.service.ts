@@ -24,13 +24,11 @@ export class TenantsService {
   async createTenant(createTenantDto: CreateTenantDto): Promise<Tenant> {
     const { name, subdomain, email, planName } = createTenantDto;
 
-    // 1. Check if subdomain exists
     const existingTenant = await this.tenantRepository.findOne({ where: { subdomain } });
     if (existingTenant) {
       throw new BadRequestException('Subdomain already taken');
     }
 
-    // 2. Check if plan exists
     const plan = await this.planRepository.findOne({ where: { name: planName } });
     if (!plan) {
       throw new NotFoundException(`Subscription plan '${planName}' not found`);
@@ -41,19 +39,14 @@ export class TenantsService {
     await queryRunner.startTransaction();
 
     try {
-      // 3. Create Tenant
       const tenant = queryRunner.manager.create(Tenant, {
         name,
         subdomain,
         email,
         status: TenantStatus.ACTIVE,
-        // Map plan details to tenant subscription fields if needed, 
-        // or we can add a relation to Plan entity in Tenant entity later.
-        // For now, we just set status.
       });
       const savedTenant = await queryRunner.manager.save(tenant);
 
-      // 4. Create Business Admin Role
       const adminRole = queryRunner.manager.create(Role, {
         name: 'Business Admin',
         slug: 'business-admin',
@@ -64,7 +57,6 @@ export class TenantsService {
       });
       const savedRole = await queryRunner.manager.save(adminRole);
 
-      // 5. Create Business Admin User
       const hashedPassword = await bcrypt.hash('abc123##', 10);
       const adminUser = queryRunner.manager.create(User, {
         email,

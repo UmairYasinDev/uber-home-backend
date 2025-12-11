@@ -37,8 +37,7 @@ export class Role extends TenantScopedEntity {
   })
   level: RoleLevel;
 
-  // Relations
-  @ManyToMany(() => Permission, permission => permission.roles)
+  @ManyToMany(() => Permission, (permission) => permission.roles)
   @JoinTable({
     name: 'role_permissions',
     joinColumn: { name: 'role_id', referencedColumnName: 'id' },
@@ -46,6 +45,6 @@ export class Role extends TenantScopedEntity {
   })
   permissions: Permission[];
 
-  @ManyToMany(() => User, user => user.roles)
+  @ManyToMany(() => User, (user) => user.roles)
   users: User[];
 }
