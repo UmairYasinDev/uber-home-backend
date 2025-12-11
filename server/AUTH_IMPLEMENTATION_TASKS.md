@@ -506,7 +506,7 @@ app.useGlobalPipes(
 
 ---
 
-## 🔐 Phase 4: Authentication Module
+## 🔐 Phase 4: Authentication Module & Super Admin Seeding
 
 ### Task 4.1: Create Auth Module Structure
 **Description:** Set up the authentication module with all necessary files.
@@ -530,33 +530,17 @@ nest g service modules/auth
 - Files created via NestJS CLI
 - Module properly imported in app.module.ts
 
----
-
 ### Task 4.2: Create Auth DTOs
 **Description:** Create all DTOs for authentication endpoints.
 
 **Files to Create:**
-- `src/modules/auth/dto/signup.dto.ts`
 - `src/modules/auth/dto/login.dto.ts`
 - `src/modules/auth/dto/refresh-token.dto.ts`
-- `src/modules/auth/dto/forgot-password.dto.ts`
-- `src/modules/auth/dto/reset-password.dto.ts`
-- `src/modules/auth/dto/verify-email.dto.ts`
-- `src/modules/auth/dto/change-password.dto.ts`
 - `src/modules/auth/dto/auth-response.dto.ts`
-
-**Validation Rules:**
-- Email: valid email format, lowercase
-- Password: min 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 special char
-- Strong validation on all inputs
 
 **Acceptance Criteria:**
 - All DTOs have class-validator decorators
-- Custom validators for password strength
-- Proper error messages for each validation
 - Swagger decorators for documentation
-
----
 
 ### Task 4.3: Implement JWT Strategy
 **Description:** Configure Passport JWT strategy for access tokens.
@@ -570,207 +554,30 @@ nest g service modules/auth
 - Validate user exists and is active
 - Attach user and tenant to request
 
-**Payload Structure:**
-```typescript
-{
-  sub: userId,
-  email: user.email,
-  tenantId: user.tenantId,
-  roles: user.roles,
-  permissions: user.permissions,
-  iat: timestamp,
-  exp: timestamp
-}
-```
-
 **Acceptance Criteria:**
 - Strategy properly validates tokens
 - User information attached to request
-- Invalid tokens rejected with proper error
-- Expired tokens handled correctly
 
----
-
-### Task 4.4: Implement Refresh Token Strategy
-**Description:** Configure Passport JWT strategy for refresh tokens.
-
-**File to Create:**
-- `src/modules/auth/strategies/jwt-refresh.strategy.ts`
-
-**Strategy Configuration:**
-- Extract JWT from request body
-- Verify token with JWT_REFRESH_SECRET
-- Check token exists in database and not revoked
-- Validate user exists and is active
-
-**Acceptance Criteria:**
-- Refresh strategy separate from access strategy
-- Database lookup for token validation
-- Revoked tokens rejected
-- Proper error messages
-
----
-
-### Task 4.5: Implement Signup Endpoint
-**Description:** Create user registration with email verification.
-
-**Endpoint:** `POST /api/v1/auth/signup`
-
-**Flow:**
-1. Validate input (SignupDto)
-2. Check if tenant exists (if tenantId provided) or create new tenant
-3. Check if email already exists for tenant
-4. Hash password (bcrypt, 10 rounds)
-5. Create user with PENDING_VERIFICATION status
-6. Generate email verification token (JWT, 24h expiry)
-7. Send verification email (queue for async processing)
-8. Return success message (don't auto-login)
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Registration successful. Please verify your email.",
-  "data": {
-    "userId": "uuid",
-    "email": "user@example.com",
-    "emailSent": true
-  }
-}
-```
-
-**Acceptance Criteria:**
-- User created in database
-- Password hashed correctly
-- Email verification token generated
-- Duplicate email prevented per tenant
-- Proper error handling
-- Rate limited (5 requests per 15 min per IP)
-
----
-
-### Task 4.6: Implement Email Verification Endpoint
-**Description:** Verify user email with token.
-
-**Endpoint:** `POST /api/v1/auth/verify-email`
-
-**Flow:**
-1. Validate verification token
-2. Extract userId from token
-3. Check if user exists and not already verified
-4. Update user: emailVerified = true, emailVerifiedAt = now, status = ACTIVE
-5. Auto-assign default role (Staff) for the tenant
-6. Return success message
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Email verified successfully. You can now login.",
-  "data": {
-    "emailVerified": true
-  }
-}
-```
-
-**Acceptance Criteria:**
-- Token validated correctly
-- User status updated to ACTIVE
-- Expired tokens rejected
-- Already verified emails handled gracefully
-- Default role assigned
-
----
-
-### Task 4.7: Implement Login Endpoint
+### Task 4.4: Implement Login Endpoint
 **Description:** Authenticate user and issue tokens.
 
 **Endpoint:** `POST /api/v1/auth/login`
 
 **Flow:**
 1. Validate input (LoginDto)
-2. Find user by email and tenantId
-3. Check if account is locked (failed login attempts)
-4. Verify password
-5. Check if email is verified
-6. Check if user status is ACTIVE
-7. Generate access token (15 min expiry)
-8. Generate refresh token (7 days expiry)
-9. Save refresh token to database (hashed)
-10. Update lastLoginAt and reset failedLoginAttempts
-11. Return tokens and user info
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "accessToken": "jwt-access-token",
-    "refreshToken": "jwt-refresh-token",
-    "user": {
-      "id": "uuid",
-      "email": "user@example.com",
-      "firstName": "John",
-      "lastName": "Doe",
-      "roles": ["STAFF"],
-      "permissions": ["users.read"]
-    }
-  }
-}
-```
-
-**Security Features:**
-- Lock account after 5 failed attempts (30 min lockout)
-- Increment failed attempts on wrong password
-- Rate limiting: 5 requests per 15 min per IP
+2. Find user by email
+3. Verify password
+4. Generate access token (15 min expiry)
+5. Generate refresh token (7 days expiry)
+6. Save refresh token to database (hashed)
+7. Return tokens and user info
 
 **Acceptance Criteria:**
 - Correct credentials return valid tokens
 - Wrong credentials handled securely
-- Account lockout works correctly
-- Email verification enforced
 - Tokens include proper payload
-- Refresh token stored in database
-- Rate limiting applied
 
----
-
-### Task 4.8: Implement Refresh Token Endpoint
-**Description:** Issue new access token using refresh token.
-
-**Endpoint:** `POST /api/v1/auth/refresh`
-
-**Flow:**
-1. Validate refresh token from request
-2. Verify token signature
-3. Check if token exists in database and not revoked
-4. Check if token not expired
-5. Validate user still exists and is active
-6. Generate new access token
-7. Optionally rotate refresh token (security best practice)
-8. Return new tokens
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "accessToken": "new-jwt-access-token",
-    "refreshToken": "new-jwt-refresh-token" // if rotation enabled
-  }
-}
-```
-
-**Acceptance Criteria:**
-- Valid refresh token returns new access token
-- Revoked tokens rejected
-- Expired tokens rejected
-- Token rotation implemented (optional)
-- Old refresh token revoked after use (if rotation enabled)
-
----
-
-### Task 4.9: Implement Logout Endpoint
+### Task 4.5: Implement Logout Endpoint
 **Description:** Revoke current refresh token.
 
 **Endpoint:** `POST /api/v1/auth/logout`
@@ -782,1122 +589,117 @@ nest g service modules/auth
 4. Mark token as revoked
 5. Return success message
 
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Logged out successfully"
-}
-```
-
 **Acceptance Criteria:**
 - Refresh token revoked in database
 - User logged out successfully
-- Protected endpoint (requires auth)
 
----
-
-### Task 4.10: Implement Logout All Sessions Endpoint
-**Description:** Revoke all refresh tokens for user.
-
-**Endpoint:** `POST /api/v1/auth/logout-all`
-
-**Flow:**
-1. Authenticate request (JWT guard)
-2. Extract userId from token
-3. Find all active refresh tokens for user
-4. Mark all tokens as revoked
-5. Return success message with count
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Logged out from all devices",
-  "data": {
-    "sessionsRevoked": 5
-  }
-}
-```
-
-**Acceptance Criteria:**
-- All user's refresh tokens revoked
-- Works across all devices
-- Protected endpoint (requires auth)
-- Returns count of revoked sessions
-
----
-
-### Task 4.11: Implement Forgot Password Endpoint
-**Description:** Send password reset email.
-
-**Endpoint:** `POST /api/v1/auth/forgot-password`
-
-**Flow:**
-1. Validate email input
-2. Find user by email and tenantId
-3. Generate password reset token (JWT, 1h expiry)
-4. Store token hash in database
-5. Send password reset email with link
-6. Return success message (don't reveal if email exists)
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "If the email exists, a password reset link has been sent."
-}
-```
-
-**Security Features:**
-- Don't reveal if email exists (prevent enumeration)
-- Rate limiting: 3 requests per hour per IP
-- Token expires in 1 hour
-- One-time use token
-
-**Acceptance Criteria:**
-- Reset email sent successfully
-- Token generated and stored
-- Same response for existing and non-existing emails
-- Rate limiting applied
-- Link includes token and redirects to frontend
-
----
-
-### Task 4.12: Implement Reset Password Endpoint
-**Description:** Reset password using token.
-
-**Endpoint:** `POST /api/v1/auth/reset-password`
-
-**Flow:**
-1. Validate token and new password
-2. Verify token not expired
-3. Check token not already used
-4. Extract userId from token
-5. Hash new password
-6. Update user password
-7. Mark token as used
-8. Update passwordChangedAt timestamp
-9. Revoke all refresh tokens (force re-login)
-10. Send confirmation email
-11. Return success message
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Password reset successfully. Please login with your new password."
-}
-```
-
-**Acceptance Criteria:**
-- Password updated successfully
-- Token validated correctly
-- One-time use enforced
-- All sessions invalidated
-- Confirmation email sent
-- Strong password validation
-
----
-
-### Task 4.13: Implement Change Password Endpoint
-**Description:** Change password for authenticated user.
-
-**Endpoint:** `POST /api/v1/auth/change-password`
-
-**Flow:**
-1. Authenticate request (JWT guard)
-2. Validate old password and new password
-3. Verify old password is correct
-4. Check new password different from old
-5. Hash new password
-6. Update user password
-7. Update passwordChangedAt timestamp
-8. Optionally revoke other sessions (keep current)
-9. Send confirmation email
-10. Return success message
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Password changed successfully"
-}
-```
-
-**Acceptance Criteria:**
-- Old password verified
-- New password validated
-- Protected endpoint (requires auth)
-- Other sessions optionally revoked
-- Confirmation email sent
-
----
-
-### Task 4.14: Implement Get Current User Endpoint
-**Description:** Get authenticated user's profile.
-
-**Endpoint:** `GET /api/v1/auth/me`
-
-**Flow:**
-1. Authenticate request (JWT guard)
-2. Extract userId from token
-3. Fetch user with roles and permissions
-4. Return user profile (exclude password)
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "id": "uuid",
-    "email": "user@example.com",
-    "firstName": "John",
-    "lastName": "Doe",
-    "phone": "+1234567890",
-    "avatar": "https://...",
-    "status": "ACTIVE",
-    "emailVerified": true,
-    "tenantId": "uuid",
-    "tenant": {
-      "id": "uuid",
-      "name": "Acme Corp",
-      "subdomain": "acme"
-    },
-    "roles": [
-      {
-        "id": "uuid",
-        "name": "Staff",
-        "level": "STAFF"
-      }
-    ],
-    "permissions": ["users.read", "users.create"]
-  }
-}
-```
-
-**Acceptance Criteria:**
-- Protected endpoint (requires auth)
-- Returns full user profile
-- Includes roles and permissions
-- Password field excluded
-- Tenant information included
-
----
-
-## 👥 Phase 5: Users Module
-
-### Task 5.1: Create Users Module Structure
-**Description:** Set up the users management module.
-
-**Commands to Run:**
-```bash
-nest g module modules/users
-nest g controller modules/users
-nest g service modules/users
-```
-
-**Files to Create:**
-- `src/modules/users/users.module.ts`
-- `src/modules/users/users.controller.ts`
-- `src/modules/users/users.service.ts`
-- `src/modules/users/users.repository.ts` (optional)
-
-**Acceptance Criteria:**
-- Module structure created
-- Module imported in app.module.ts
-- Proper imports configured
-
----
-
-### Task 5.2: Create User DTOs
-**Description:** Create DTOs for user management endpoints.
-
-**Files to Create:**
-- `src/modules/users/dto/create-user.dto.ts`
-- `src/modules/users/dto/update-user.dto.ts`
-- `src/modules/users/dto/query-users.dto.ts`
-- `src/modules/users/dto/user-response.dto.ts`
-- `src/modules/users/dto/assign-roles.dto.ts`
-
-**Acceptance Criteria:**
-- All DTOs have validation decorators
-- Query DTO extends BaseQueryDto
-- Response DTO excludes sensitive fields
-- Swagger decorators added
-
----
-
-### Task 5.3: Implement List Users Endpoint
-**Description:** Get paginated list of users for tenant.
-
-**Endpoint:** `GET /api/v1/users`
-
-**Query Parameters:**
-- page, limit (pagination)
-- search (search in name, email)
-- status (filter by status)
-- role (filter by role)
-- sortBy, sortOrder
-
-**Flow:**
-1. Authenticate request (JWT guard)
-2. Check permission (users.read)
-3. Extract tenantId from token
-4. Build query with filters
-5. Add tenant scope (WHERE tenantId = :tenantId)
-6. Fetch users with pagination
-7. Return paginated response
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "items": [
-      {
-        "id": "uuid",
-        "email": "user@example.com",
-        "firstName": "John",
-        "lastName": "Doe",
-        "status": "ACTIVE",
-        "roles": ["STAFF"],
-        "createdAt": "2025-01-01T00:00:00Z"
-      }
-    ],
-    "meta": {
-      "page": 1,
-      "limit": 10,
-      "totalItems": 50,
-      "totalPages": 5
-    }
-  }
-}
-```
-
-**Acceptance Criteria:**
-- Protected endpoint (requires auth)
-- Permission check applied (users.read)
-- Tenant isolation enforced
-- Pagination works correctly
-- Search and filters work
-- Password field excluded
-
----
-
-### Task 5.4: Implement Get User by ID Endpoint
-**Description:** Get single user details.
-
-**Endpoint:** `GET /api/v1/users/:id`
-
-**Flow:**
-1. Authenticate request (JWT guard)
-2. Check permission (users.read)
-3. Extract tenantId from token
-4. Fetch user by ID and tenantId
-5. Return user with roles and permissions
-
-**Acceptance Criteria:**
-- Protected endpoint
-- Permission check applied
-- Tenant isolation enforced
-- Returns 404 if not found or different tenant
-- Includes roles and permissions
-
----
-
-### Task 5.5: Implement Create User Endpoint
-**Description:** Create new user (admin only).
-
-**Endpoint:** `POST /api/v1/users`
-
-**Flow:**
-1. Authenticate request (JWT guard)
-2. Check permission (users.create)
-3. Validate input (CreateUserDto)
-4. Extract tenantId from token
-5. Check email not already exists for tenant
-6. Hash password
-7. Create user with provided status
-8. Assign specified roles
-9. Optionally send welcome email
-10. Return created user
-
-**Acceptance Criteria:**
-- Protected endpoint
-- Permission check applied (users.create)
-- Tenant isolation enforced
-- Duplicate email prevented
-- Roles assigned correctly
-- Password hashed
-
----
-
-### Task 5.6: Implement Update User Endpoint
-**Description:** Update existing user.
-
-**Endpoint:** `PATCH /api/v1/users/:id`
-
-**Flow:**
-1. Authenticate request (JWT guard)
-2. Check permission (users.update)
-3. Validate input (UpdateUserDto)
-4. Extract tenantId from token
-5. Fetch user by ID and tenantId
-6. Check if email changed and not duplicate
-7. Update user fields
-8. Update updatedBy field
-9. Return updated user
-
-**Acceptance Criteria:**
-- Protected endpoint
-- Permission check applied (users.update)
-- Tenant isolation enforced
-- Email uniqueness validated if changed
-- Password not updatable via this endpoint
-- Returns updated user
-
----
-
-### Task 5.7: Implement Delete User Endpoint
-**Description:** Soft delete user.
-
-**Endpoint:** `DELETE /api/v1/users/:id`
-
-**Flow:**
-1. Authenticate request (JWT guard)
-2. Check permission (users.delete)
-3. Extract tenantId from token
-4. Fetch user by ID and tenantId
-5. Prevent self-deletion
-6. Soft delete user (set deletedAt)
-7. Revoke all refresh tokens
-8. Return success message
-
-**Acceptance Criteria:**
-- Protected endpoint
-- Permission check applied (users.delete)
-- Tenant isolation enforced
-- Soft delete implemented
-- Prevent self-deletion
-- All sessions invalidated
-
----
-
-### Task 5.8: Implement Assign Roles Endpoint
-**Description:** Assign or remove roles from user.
-
-**Endpoint:** `POST /api/v1/users/:id/roles`
-
-**Flow:**
-1. Authenticate request (JWT guard)
-2. Check permission (users.assign-roles)
-3. Extract tenantId from token
-4. Fetch user by ID and tenantId
-5. Validate roles exist and belong to tenant
-6. Prevent modifying Super Admin roles (unless requester is Super Admin)
-7. Update user roles
-8. Return updated user with roles
-
-**Acceptance Criteria:**
-- Protected endpoint
-- Permission check applied (users.assign-roles)
-- Tenant isolation enforced
-- Role validation
-- Super Admin role protection
-- Returns updated roles
-
----
-
-## 🏢 Phase 6: Tenants Module
-
-### Task 6.1: Create Tenants Module Structure
-**Description:** Set up the tenants management module.
-
-**Commands to Run:**
-```bash
-nest g module modules/tenants
-nest g controller modules/tenants
-nest g service modules/tenants
-```
-
-**Acceptance Criteria:**
-- Module structure created
-- Module imported in app.module.ts
-
----
-
-### Task 6.2: Create Tenant DTOs
-**Description:** Create DTOs for tenant management.
-
-**Files to Create:**
-- `src/modules/tenants/dto/create-tenant.dto.ts`
-- `src/modules/tenants/dto/update-tenant.dto.ts`
-- `src/modules/tenants/dto/query-tenants.dto.ts`
-- `src/modules/tenants/dto/tenant-response.dto.ts`
-
-**Acceptance Criteria:**
-- All DTOs have validation
-- Swagger documentation added
-
----
-
-### Task 6.3: Implement Tenant CRUD Endpoints
-**Description:** Create endpoints for tenant management.
-
-**Endpoints:**
-- `GET /api/v1/tenants` - List tenants (Super Admin only)
-- `GET /api/v1/tenants/:id` - Get tenant details
-- `POST /api/v1/tenants` - Create tenant (Super Admin only)
-- `PATCH /api/v1/tenants/:id` - Update tenant
-- `DELETE /api/v1/tenants/:id` - Delete tenant (Super Admin only)
-
-**Acceptance Criteria:**
-- All endpoints protected
-- Super Admin permission checks
-- Business Admin can only view/update own tenant
-- Proper tenant isolation
-- Soft delete implemented
-
----
-
-## 🔐 Phase 7: RBAC Module
-
-### Task 7.1: Create RBAC Module Structure
-**Description:** Set up the Role-Based Access Control module.
-
-**Commands to Run:**
-```bash
-nest g module modules/rbac
-nest g controller modules/rbac
-nest g service modules/rbac
-```
-
-**Acceptance Criteria:**
-- Module structure created
-- Module imported in app.module.ts
-
----
-
-### Task 7.2: Create RBAC DTOs
-**Description:** Create DTOs for role and permission management.
-
-**Files to Create:**
-- `src/modules/rbac/dto/create-role.dto.ts`
-- `src/modules/rbac/dto/update-role.dto.ts`
-- `src/modules/rbac/dto/query-roles.dto.ts`
-- `src/modules/rbac/dto/assign-permissions.dto.ts`
-- `src/modules/rbac/dto/permission-response.dto.ts`
-
-**Acceptance Criteria:**
-- All DTOs have validation
-- Swagger documentation added
-
----
-
-### Task 7.3: Seed Default Permissions
-**Description:** Create database seeder for default permissions.
+### Task 4.6: Seed Super Admin
+**Description:** Create a seed script to insert the Super Admin user and role.
 
 **File to Create:**
-- `src/database/seeds/permissions.seed.ts`
-
-**Permissions to Seed:**
-```typescript
-// Users
-users.create, users.read, users.update, users.delete, users.assign-roles
-
-// Tenants
-tenants.create, tenants.read, tenants.update, tenants.delete
-
-// Roles
-roles.create, roles.read, roles.update, roles.delete
-
-// Permissions
-permissions.read, permissions.assign
-
-// Audit
-audit.read
-```
-
-**Acceptance Criteria:**
-- Seeder script created
-- All permissions seeded
-- Idempotent (can run multiple times)
-- Command to run: `npm run seed:permissions`
-
----
-
-### Task 7.4: Seed Default Roles
-**Description:** Create database seeder for default roles with permissions.
-
-**File to Create:**
-- `src/database/seeds/roles.seed.ts`
-
-**Roles to Seed:**
-1. **Super Admin** (System-level, not tenant-scoped)
-   - All permissions
-   - Can manage all tenants
-   - Can't be deleted or modified
-
-2. **Business Admin** (Tenant-level)
-   - All permissions except tenant management
-   - Can manage own tenant
-   - Can't be deleted (but can be modified)
-
-3. **Staff** (Tenant-level)
-   - Basic permissions (users.read, audit.read)
-   - Can view users and audit logs
-   - Can be fully customized per tenant
-
-**Acceptance Criteria:**
-- Seeder script created
-- All default roles seeded
-- Permissions assigned correctly
-- Idempotent
-- Command to run: `npm run seed:roles`
-
----
-
-### Task 7.5: Implement Role Management Endpoints
-**Description:** Create endpoints for role management.
-
-**Endpoints:**
-- `GET /api/v1/roles` - List roles
-- `GET /api/v1/roles/:id` - Get role details
-- `POST /api/v1/roles` - Create role
-- `PATCH /api/v1/roles/:id` - Update role
-- `DELETE /api/v1/roles/:id` - Delete role
-- `POST /api/v1/roles/:id/permissions` - Assign permissions
-
-**Acceptance Criteria:**
-- All endpoints protected
-- Permission checks applied
-- Tenant isolation enforced
-- System roles protected from modification
-- Returns roles with permissions
-
----
-
-### Task 7.6: Implement Permission Management Endpoints
-**Description:** Create endpoints for permission management.
-
-**Endpoints:**
-- `GET /api/v1/permissions` - List all permissions
-- `GET /api/v1/permissions/:id` - Get permission details
-
-**Acceptance Criteria:**
-- Protected endpoints
-- Permission checks applied
-- Returns categorized permissions
-
----
-
-## 🔒 Phase 8: Security & Rate Limiting
-
-### Task 8.1: Configure Helmet
-**Description:** Add security headers using Helmet middleware.
-
-**File to Update:**
-- `src/main.ts`
-
-**Configuration:**
-```typescript
-app.use(helmet({
-  contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
-      scriptSrc: ["'self'"],
-      imgSrc: ["'self'", "data:", "https:"],
-    },
-  },
-  hsts: {
-    maxAge: 31536000,
-    includeSubDomains: true,
-  },
-}));
-```
-
-**Acceptance Criteria:**
-- Helmet configured properly
-- Security headers present in responses
-- CSP policy not blocking legitimate requests
-
----
-
-### Task 8.2: Configure CORS
-**Description:** Configure Cross-Origin Resource Sharing.
-
-**File to Update:**
-- `src/main.ts`
-
-**Configuration:**
-```typescript
-app.enableCors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3001',
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-ID'],
-});
-```
-
-**Acceptance Criteria:**
-- CORS enabled for frontend URL
-- Credentials allowed
-- Proper methods and headers whitelisted
-
----
-
-### Task 8.3: Configure Global Rate Limiting
-**Description:** Implement rate limiting using @nestjs/throttler.
-
-**File to Create:**
-- `src/config/rate-limit.config.ts`
-
-**File to Update:**
-- `src/app.module.ts`
-
-**Configuration:**
-```typescript
-ThrottlerModule.forRoot({
-  ttl: 60, // 60 seconds
-  limit: 100, // 100 requests per minute
-}),
-```
-
-**Acceptance Criteria:**
-- Global rate limiting applied
-- Returns 429 Too Many Requests when exceeded
-- TTL and limit configurable via env
-
----
-
-### Task 8.4: Configure Endpoint-Specific Rate Limiting
-**Description:** Apply stricter rate limits to auth endpoints.
-
-**Files to Update:**
-- `src/modules/auth/auth.controller.ts`
-
-**Rate Limits:**
-- Login: 5 requests per 15 minutes per IP
-- Signup: 3 requests per 15 minutes per IP
-- Forgot Password: 3 requests per hour per IP
-- Refresh: 10 requests per minute per IP
-
-**Implementation:**
-```typescript
-@Throttle(5, 60 * 15) // 5 requests per 15 minutes
-@Post('login')
-async login() { ... }
-```
-
-**Acceptance Criteria:**
-- Auth endpoints have stricter limits
-- Rate limits work per IP address
-- Proper error messages returned
-
----
-
-### Task 8.5: Implement Account Lockout
-**Description:** Lock accounts after failed login attempts.
-
-**Logic:**
-- Lock account after 5 failed login attempts
-- Lockout duration: 30 minutes
-- Reset counter on successful login
-- Notify user via email when locked
-
-**Fields Used:**
-- `failedLoginAttempts` - Counter
-- `lockedUntil` - Timestamp for lock expiry
-
-**Acceptance Criteria:**
-- Account locked after 5 failures
-- Lock expires after 30 minutes
-- Counter resets on success
-- Proper error message when locked
-- Email notification sent
-
----
-
-## 📚 Phase 9: API Documentation (Swagger)
-
-### Task 9.1: Configure Swagger
-**Description:** Set up Swagger/OpenAPI documentation.
-
-**File to Update:**
-- `src/main.ts`
-
-**Configuration:**
-```typescript
-const config = new DocumentBuilder()
-  .setTitle('Multi-Tenant SaaS API')
-  .setDescription('API documentation for Multi-Tenant SaaS Boilerplate')
-  .setVersion('1.0')
-  .addTag('Authentication', 'Auth endpoints')
-  .addTag('Users', 'User management')
-  .addTag('Tenants', 'Tenant management')
-  .addTag('Roles', 'Role management')
-  .addTag('Permissions', 'Permission management')
-  .addBearerAuth(
-    {
-      type: 'http',
-      scheme: 'bearer',
-      bearerFormat: 'JWT',
-      name: 'JWT',
-      description: 'Enter JWT token',
-      in: 'header',
-    },
-    'JWT-auth',
-  )
-  .build();
-
-const document = SwaggerModule.createDocument(app, config);
-SwaggerModule.setup('api/docs', app, document);
-```
-
-**Acceptance Criteria:**
-- Swagger available at /api/docs
-- Bearer auth configured
-- All tags defined
-- Proper metadata set
-
----
-
-### Task 9.2: Add Swagger Decorators to Auth Module
-**Description:** Document all auth endpoints with Swagger.
-
-**Decorators to Add:**
-- `@ApiTags('Authentication')`
-- `@ApiOperation({ summary: '...' })`
-- `@ApiResponse({ status: 200, description: '...' })`
-- `@ApiResponse({ status: 400, description: '...' })`
-- `@ApiBearerAuth('JWT-auth')` for protected routes
-
-**Acceptance Criteria:**
-- All auth endpoints documented
-- Request/response examples provided
-- Error responses documented
-- Try-it-out feature works
-
----
-
-### Task 9.3: Add Swagger Decorators to Users Module
-**Description:** Document all user management endpoints.
-
-**Acceptance Criteria:**
-- All user endpoints documented
-- DTOs properly described
-- Examples provided
-- Permission requirements documented
-
----
-
-### Task 9.4: Add Swagger Decorators to Tenants Module
-**Description:** Document all tenant management endpoints.
-
-**Acceptance Criteria:**
-- All tenant endpoints documented
-- Complete API documentation
-
----
-
-### Task 9.5: Add Swagger Decorators to RBAC Module
-**Description:** Document all role and permission endpoints.
-
-**Acceptance Criteria:**
-- All RBAC endpoints documented
-- Complete API documentation
-
----
-
-## 🧪 Phase 10: Testing
-
-### Task 10.1: Set Up Testing Infrastructure
-**Description:** Configure Jest for unit and e2e testing.
-
-**Files to Create:**
-- `src/test/jest.config.ts`
-- `src/test/test.module.ts`
-- `src/test/setup.ts`
-
-**Configuration:**
-- In-memory database for tests
-- Mock services and repositories
-- Test fixtures and factories
-
-**Acceptance Criteria:**
-- Jest configured properly
-- Test database separate from development
-- Tests can run in isolation
-
----
-
-### Task 10.2: Write Unit Tests for Auth Service
-**Description:** Test authentication business logic.
-
-**File to Create:**
-- `src/modules/auth/auth.service.spec.ts`
-
-**Tests to Write:**
-- Signup with valid data
-- Signup with duplicate email
-- Login with correct credentials
-- Login with wrong password
-- Login with unverified email
-- Account lockout after failed attempts
-- Email verification
-- Password reset flow
-- Token generation and validation
-
-**Acceptance Criteria:**
-- All test cases pass
-- Code coverage > 80%
-- Edge cases covered
-- Mocks used properly
-
----
-
-### Task 10.3: Write Unit Tests for Users Service
-**Description:** Test user management business logic.
-
-**File to Create:**
-- `src/modules/users/users.service.spec.ts`
-
-**Tests to Write:**
-- Create user
-- Update user
-- Delete user
-- List users with pagination
-- Assign roles
-- Tenant isolation
-
-**Acceptance Criteria:**
-- All test cases pass
-- Code coverage > 80%
-- Tenant isolation tested
-
----
-
-### Task 10.4: Write E2E Tests for Auth Flow
-**Description:** Test complete authentication flows.
-
-**File to Create:**
-- `test/auth.e2e-spec.ts`
-
-**Tests to Write:**
-- Complete signup → verify email → login flow
-- Login → access protected route → logout
-- Refresh token flow
-- Forgot password → reset password flow
-- Rate limiting enforcement
-
-**Acceptance Criteria:**
-- All E2E tests pass
-- Real HTTP requests tested
-- Database state verified
-- Authentication flows work end-to-end
-
----
-
-### Task 10.5: Write E2E Tests for User Management
-**Description:** Test user CRUD operations.
-
-**File to Create:**
-- `test/users.e2e-spec.ts`
-
-**Tests to Write:**
-- List users with filters
-- Create user
-- Update user
-- Delete user
-- Assign roles
-- Permission enforcement
-
-**Acceptance Criteria:**
-- All E2E tests pass
-- Authorization tested
-- Tenant isolation verified
-
----
-
-## 🚀 Phase 11: Final Integration & Documentation
-
-### Task 11.1: Create Database Seeder Script
-**Description:** Create complete seeder for development data.
-
-**File to Create:**
-- `src/database/seeds/dev-data.seed.ts`
+- `src/database/seeds/super-admin.seed.ts`
 
 **Data to Seed:**
-1. Default tenant (Demo Corp)
-2. Super Admin user
-3. Business Admin user for Demo Corp
-4. Staff user for Demo Corp
-5. All default roles with permissions
-
-**Command:**
-```bash
-npm run seed:dev
-```
+1. **System Tenant**: Create a "System" tenant (or use a specific UUID).
+2. **Super Admin Role**: Create `SUPER_ADMIN` role.
+3. **Super Admin User**: Create user with email `admin@saas.com` and password `SuperAdmin123!`.
+4. **Assign Role**: Assign `SUPER_ADMIN` role to the user.
 
 **Acceptance Criteria:**
-- Complete development data created
-- Can run multiple times (idempotent)
-- Credentials logged to console
+- Script runs successfully
+- Super Admin can login via `POST /api/v1/auth/login`
 
 ---
 
-### Task 11.2: Create Docker Compose File
-**Description:** Set up Docker for PostgreSQL.
+## 💳 Phase 5: Subscription Plans
+
+### Task 5.1: Create Subscription Plan Entity
+**Description:** Create entity to store subscription plans.
 
 **File to Create:**
-- `docker-compose.yml`
+- `src/modules/subscriptions/entities/plan.entity.ts`
 
-**Services:**
-- PostgreSQL 15
-- PgAdmin (optional)
-
-**Acceptance Criteria:**
-- Docker compose up works
-- Services accessible
-- Volumes for data persistence
-- Environment variables from .env
-
----
-
-### Task 11.3: Update README.md
-**Description:** Write comprehensive project documentation.
-
-**Sections to Include:**
-1. Project Overview
-2. Features List
-3. Tech Stack
-4. Prerequisites
-5. Installation Steps
-6. Environment Variables
-7. Running the Application
-8. API Documentation (link to Swagger)
-9. Database Migrations
-10. Seeding Data
-11. Testing
-12. Project Structure
-13. Authentication Flow Diagram
-14. Multi-Tenancy Explained
-15. RBAC Explained
-16. Contributing Guidelines
-17. License
+**Fields:**
+- `id` (UUID)
+- `name` (string) - e.g., "Basic", "Premium"
+- `price` (decimal)
+- `duration` (enum: MONTHLY, YEARLY)
+- `features` (JSON) - List of features
+- `isActive` (boolean)
 
 **Acceptance Criteria:**
-- Comprehensive README
-- Clear setup instructions
-- Code examples provided
-- Diagrams included
+- Entity created with TypeORM decorators
 
----
-
-### Task 11.4: Create Postman Collection
-**Description:** Export Swagger to Postman collection.
+### Task 5.2: Seed Subscription Plans
+**Description:** Insert default subscription plans.
 
 **File to Create:**
-- `postman/SaaS-Boilerplate.postman_collection.json`
-- `postman/SaaS-Boilerplate.postman_environment.json`
+- `src/database/seeds/plans.seed.ts`
 
-**Collections:**
-1. Authentication (signup, login, logout, etc.)
-2. Users Management
-3. Tenants Management
-4. Roles & Permissions
+**Plans to Seed:**
+1. **Basic**: $29/month
+2. **Premium**: $99/month
+3. **Enterprise**: $299/month
 
 **Acceptance Criteria:**
-- Complete API collection
-- Environment variables configured
-- Request examples included
-- Pre-request scripts for auth
+- Plans inserted into database
 
 ---
 
-### Task 11.5: Final Testing & Validation
-**Description:** Comprehensive testing of entire system.
+## 🏢 Phase 6: Tenant Management (Business Onboarding)
 
-**Checklist:**
-- [ ] All unit tests passing
-- [ ] All E2E tests passing
-- [ ] Swagger documentation accessible
-- [ ] All endpoints working via Postman
-- [ ] Rate limiting working
-- [ ] Account lockout working
-- [ ] Email verification flow working
-- [ ] Password reset flow working
-- [ ] Multi-tenancy isolation working
-- [ ] RBAC permissions working
-- [ ] Refresh token rotation working
-- [ ] Logout/logout-all working
-- [ ] Audit logging working (if implemented)
-- [ ] Error handling consistent
-- [ ] Security headers present
-- [ ] CORS configured correctly
+### Task 6.1: Implement Tenant Service
+**Description:** Service to handle tenant creation and onboarding.
+
+**File to Update:**
+- `src/modules/tenants/tenants.service.ts`
+
+**Method:** `createTenant(createTenantDto)`
+
+**Logic:**
+1. Create Tenant record.
+2. Create "Business Admin" Role for this tenant.
+3. Create User (Business Admin) with default password `abc123##`.
+4. Assign "Business Admin" role to the user.
+5. Assign selected Plan to the Tenant.
+
+### Task 6.2: Implement Create Tenant Endpoint
+**Description:** Endpoint for Super Admin to onboard new businesses.
+
+**Endpoint:** `POST /api/v1/tenants`
+
+**Input (DTO):**
+- `name`: Business Name
+- `subdomain`: Subdomain
+- `email`: Admin Email
+- `planId`: Selected Plan UUID
 
 **Acceptance Criteria:**
-- All checklist items verified
-- No critical bugs
-- Performance acceptable
-- Ready for deployment
+- Only Super Admin can access
+- Tenant created
+- User created with default password
+- Plan assigned
+
+### Task 6.3: Business Login Verification
+**Description:** Verify that the new business admin can login.
+
+**Test:**
+- Use `POST /api/v1/auth/login` with the new business email and `abc123##`.
+- Verify login success.
 
 ---
 
-## 📊 Summary
+## 🧪 Phase 7: Testing & Verification
 
-### Total Tasks: 84
-### Estimated Time: 80-120 hours
+### Task 7.1: Swagger Verification
+**Description:** Test the entire flow using Swagger UI.
 
-### Phase Breakdown:
-1. **Foundation & Setup** - 2 tasks (4 hours)
-2. **Database Schema & Entities** - 6 tasks (12 hours)
-3. **Common Infrastructure** - 8 tasks (16 hours)
-4. **Authentication Module** - 14 tasks (24 hours)
-5. **Users Module** - 8 tasks (12 hours)
-6. **Tenants Module** - 3 tasks (4 hours)
-7. **RBAC Module** - 6 tasks (10 hours)
-8. **Security & Rate Limiting** - 5 tasks (8 hours)
-9. **API Documentation (Swagger)** - 5 tasks (6 hours)
-10. **Testing** - 5 tasks (12 hours)
-11. **Final Integration & Documentation** - 5 tasks (8 hours)
+**Flow to Test:**
+1. Login as Super Admin.
+2. Create a new Tenant (Business) with a Plan.
+3. Logout.
+4. Login as the new Business Admin (using default password).
+5. Verify access.
 
----
-
-## 🎯 Getting Started
-
-1. Start with **Phase 1** (Foundation & Setup)
-2. Follow the tasks sequentially within each phase
-3. Test each task before moving to the next
-4. Use NestJS CLI commands as specified
-5. Commit code after completing each major task
-6. Refer to Agent.md for architecture guidelines
-
----
-
-## 📝 Notes
-
-- Each task includes acceptance criteria for validation
-- Follow DRY and KISS principles throughout
-- Always use DTOs with validation
-- Never expose sensitive data in responses
-- Test tenant isolation thoroughly
-- Document all endpoints with Swagger
-- Write tests as you build features
-- Keep security best practices in mind
-
----
-
-## 🔗 References
-
-- [Agent.md](./Agent.md) - Architecture and rules
-- [NestJS Docs](https://docs.nestjs.com/)
-- [TypeORM Docs](https://typeorm.io/)
-- [Passport JWT](http://www.passportjs.org/packages/passport-jwt/)
-- [Class Validator](https://github.com/typestack/class-validator)
-
----
-
-**Good luck with the implementation! 🚀**
+**Acceptance Criteria:**
+- All endpoints work as expected in Swagger.
